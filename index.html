@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#cc0000">
+<title>H-E-B List</title>
+<link rel="manifest" href="#" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --red: #cc0000;
+    --red-dark: #a00000;
+    --red-light: #fff0f0;
+    --bg: #f5f3ef;
+    --surface: #ffffff;
+    --border: #e8e4de;
+    --text: #1a1a1a;
+    --muted: #777;
+    --green: #1a7a3c;
+    --green-bg: #edf7f1;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", monospace;
+  }
+
+  html, body {
+    height: 100%;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    overscroll-behavior: none;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--red);
+    padding: 16px 20px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+  }
+  .header-logo {
+    width: 38px;
+    height: 38px;
+    background: white;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--red);
+    letter-spacing: -0.5px;
+    flex-shrink: 0;
+  }
+  .header-text { flex: 1; }
+  .header-title { font-size: 17px; font-weight: 600; color: white; line-height: 1.2; }
+  .header-sub { font-size: 12px; color: rgba(255,255,255,0.75); margin-top: 1px; }
+
+  /* STORE PICKER */
+  .section { padding: 16px 16px 0; }
+  .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .store-scroll {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .store-scroll::-webkit-scrollbar { display: none; }
+  .store-chip {
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    min-width: 150px;
+  }
+  .store-chip.active {
+    border-color: var(--red);
+    background: var(--red-light);
+  }
+  .store-chip-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .store-chip.active .store-chip-name { color: var(--red); }
+  .store-chip-addr { font-size: 11px; color: var(--muted); }
+
+  /* ADD ITEM */
+  .add-bar {
+    display: flex;
+    gap: 10px;
+    padding: 16px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    margin-top: 16px;
+  }
+  .add-input {
+    flex: 1;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 15px;
+    font-family: var(--font);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .add-input:focus { border-color: var(--red); }
+  .add-btn {
+    background: var(--red);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 18px;
+    font-size: 15px;
+    font-family: var(--font);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .add-btn:active { background: var(--red-dark); }
+
+  /* LIST */
+  .list-container { padding: 12px 16px 100px; }
+  .list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .item-count { font-size: 12px; color: var(--muted); }
+  .open-all-btn {
+    background: var(--text);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-family: var(--font);
+    font-weight: 600;
+    transition: opacity 0.15s;
+  }
+  .open-all-btn:disabled { opacity: 0.35; }
+  .open-all-btn:active:not(:disabled) { opacity: 0.75; }
+
+  .item-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: slideIn 0.2s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .item-check {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .item-check.checked {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .item-check.checked::after {
+    content: '';
+    width: 6px;
+    height: 10px;
+    border: 2px solid white;
+    border-top: none;
+    border-left: none;
+    transform: rotate(45deg) translateY(-1px);
+    display: block;
+  }
+  .item-info { flex: 1; min-width: 0; }
+  .item-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: all 0.15s;
+  }
+  .item-name.checked {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+  .item-actions { display: flex; gap: 8px; align-items: center; }
+  .search-btn {
+    background: var(--red);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-family: var(--font);
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .search-btn:active { background: var(--red-dark); }
+  .search-btn:disabled { background: #ccc; }
+  .delete-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: none;
+    background: #f5f5f5;
+    color: #aaa;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .delete-btn:active { background: #ffe5e5; color: var(--red); }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-text { font-size: 15px; }
+
+  /* BOTTOM NOTICE */
+  .store-notice {
+    background: var(--red-light);
+    border: 1px solid #f5c0c0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--red-dark);
+    margin: 0 16px 12px;
+    display: none;
+  }
+  .store-notice.visible { display: block; }
+
+  /* CHECKED ITEMS SECTION */
+  .checked-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0 10px;
+  }
+  .checked-divider-line { flex: 1; height: 1px; background: var(--border); }
+  .checked-divider-text { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  .item-card.done { opacity: 0.6; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">H‑E‑B</div>
+  <div class="header-text">
+    <div class="header-title">H-E-B Shopping List</div>
+    <div class="header-sub" id="store-label">Select a store below</div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-label">Your Pflugerville stores</div>
+  <div class="store-scroll" id="store-scroll"></div>
+</div>
+
+<div class="store-notice" id="store-notice">Tap a store above to enable H-E-B search links</div>
+
+<div class="add-bar">
+  <input class="add-input" id="new-item" type="text" placeholder="Add item to list..." autocomplete="off" />
+  <button class="add-btn" onclick="addItem()">Add</button>
+</div>
+
+<div class="list-container">
+  <div class="list-header">
+    <span class="item-count" id="item-count"></span>
+    <button class="open-all-btn" id="open-all-btn" onclick="openAll()" disabled>
+      Search all ↗
+    </button>
+  </div>
+  <div id="list"></div>
+</div>
+
+<script>
+const STORES = [
+  { name: "Pflugerville Pkwy", addr: "2641 E. Pflugerville Pkwy", id: "pkwy" },
+  { name: "FM 685", addr: "201 N FM 685", id: "fm685" },
+  { name: "Wells Branch", addr: "1434 Wells Branch Pkwy", id: "wells" }
+];
+
+const STORAGE_KEY = 'heb_list_v1';
+const STORE_KEY = 'heb_store_v1';
+
+let selectedStore = localStorage.getItem(STORE_KEY) || null;
+let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || [
+  { id: Date.now()+1, name: "Ground beef", checked: false },
+  { id: Date.now()+2, name: "Rold Gold pretzels", checked: false },
+  { id: Date.now()+3, name: "Kellogg's Fruit Loops", checked: false }
+];
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  if (selectedStore) localStorage.setItem(STORE_KEY, selectedStore);
+}
+
+function hebUrl(name) {
+  return 'https://www.heb.com/search/?q=' + encodeURIComponent(name);
+}
+
+function renderStores() {
+  const el = document.getElementById('store-scroll');
+  el.innerHTML = '';
+  STORES.forEach(s => {
+    const chip = document.createElement('div');
+    chip.className = 'store-chip' + (selectedStore === s.id ? ' active' : '');
+    chip.addEventListener('click', () => selectStore(s.id));
+    const name = document.createElement('div');
+    name.className = 'store-chip-name';
+    name.textContent = s.name;
+    const addr = document.createElement('div');
+    addr.className = 'store-chip-addr';
+    addr.textContent = s.addr;
+    chip.appendChild(name);
+    chip.appendChild(addr);
+    el.appendChild(chip);
+  });
+  const store = STORES.find(s => s.id === selectedStore);
+  document.getElementById('store-label').textContent = store ? store.name + ' · ' + store.addr : 'Select a store below';
+  document.getElementById('store-notice').className = 'store-notice' + (selectedStore ? '' : ' visible');
+  document.getElementById('open-all-btn').disabled = !selectedStore || items.filter(i => !i.checked).length === 0;
+}
+
+function selectStore(id) {
+  selectedStore = id;
+  save();
+  renderStores();
+  renderList();
+}
+
+function makeCard(item, noStore) {
+  const card = document.createElement('div');
+  card.className = 'item-card' + (item.checked ? ' done' : '');
+  card.id = 'card-' + item.id;
+
+  const check = document.createElement('div');
+  check.className = 'item-check' + (item.checked ? ' checked' : '');
+  check.addEventListener('click', () => toggleCheck(item.id));
+
+  const info = document.createElement('div');
+  info.className = 'item-info';
+  const nameEl = document.createElement('div');
+  nameEl.className = 'item-name' + (item.checked ? ' checked' : '');
+  nameEl.textContent = item.name; // safe: textContent never executes HTML
+  info.appendChild(nameEl);
+
+  const actions = document.createElement('div');
+  actions.className = 'item-actions';
+
+  if (!item.checked) {
+    const searchBtn = document.createElement('button');
+    searchBtn.className = 'search-btn';
+    searchBtn.textContent = 'H-E-B ↗';
+    searchBtn.disabled = noStore;
+    searchBtn.addEventListener('click', () => searchItem(item.name));
+    actions.appendChild(searchBtn);
+  }
+
+  const delBtn = document.createElement('button');
+  delBtn.className = 'delete-btn';
+  delBtn.textContent = '×';
+  delBtn.addEventListener('click', () => deleteItem(item.id));
+  actions.appendChild(delBtn);
+
+  card.appendChild(check);
+  card.appendChild(info);
+  card.appendChild(actions);
+  return card;
+}
+
+function renderList() {
+  const el = document.getElementById('list');
+  el.innerHTML = '';
+  const active = items.filter(i => !i.checked);
+  const done   = items.filter(i =>  i.checked);
+  const noStore = !selectedStore;
+
+  document.getElementById('item-count').textContent =
+    active.length === 0 ? 'All done!' : active.length + ' item' + (active.length !== 1 ? 's' : '');
+  document.getElementById('open-all-btn').disabled = noStore || active.length === 0;
+
+  if (items.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    const icon = document.createElement('div');
+    icon.className = 'empty-icon';
+    icon.textContent = '🛒';
+    const txt = document.createElement('div');
+    txt.className = 'empty-text';
+    txt.textContent = 'Your list is empty. Add an item above.';
+    empty.appendChild(icon);
+    empty.appendChild(txt);
+    el.appendChild(empty);
+    return;
+  }
+
+  active.forEach(item => el.appendChild(makeCard(item, noStore)));
+
+  if (done.length > 0) {
+    const divider = document.createElement('div');
+    divider.className = 'checked-divider';
+    const l1 = document.createElement('div'); l1.className = 'checked-divider-line';
+    const l2 = document.createElement('div'); l2.className = 'checked-divider-line';
+    const label = document.createElement('div');
+    label.className = 'checked-divider-text';
+    label.textContent = 'Checked off (' + done.length + ')';
+    divider.appendChild(l1);
+    divider.appendChild(label);
+    divider.appendChild(l2);
+    el.appendChild(divider);
+    done.forEach(item => el.appendChild(makeCard(item, noStore)));
+  }
+}
+
+function addItem() {
+  const input = document.getElementById('new-item');
+  const name = input.value.trim();
+  if (!name) return;
+  items.unshift({ id: Date.now(), name, checked: false });
+  input.value = '';
+  save();
+  renderList();
+}
+
+function toggleCheck(id) {
+  const item = items.find(i => i.id === id);
+  if (item) { item.checked = !item.checked; save(); renderList(); }
+}
+
+function deleteItem(id) {
+  items = items.filter(i => i.id !== id);
+  save();
+  renderList();
+}
+
+function searchItem(name) {
+  if (!selectedStore) return;
+  window.open(hebUrl(name), '_blank');
+}
+
+function openAll() {
+  if (!selectedStore) return;
+  items.filter(i => !i.checked).forEach(i => window.open(hebUrl(i.name), '_blank'));
+}
+
+document.getElementById('new-item').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addItem();
+});
+
+renderStores();
+renderList();
+</script>
+</body>
+</html>
