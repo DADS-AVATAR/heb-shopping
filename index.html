@@ -1,3 +1,64 @@
+<!--
+=============================================================
+  H-E-B Shopping List App
+  Repository: https://github.com/DADS-AVATAR/heb-shopping
+  Hosted:     https://dads-avatar.github.io/heb-shopping
+=============================================================
+
+  VERSION HISTORY
+  ---------------
+  v1.1.0 - Import feature
+    - Import shopping list from Excel (.xlsx), CSV, or plain text
+    - Paste text directly into app as an alternative to file upload
+    - On import: choose to add to existing list or replace it
+    - Smart parsing: reads first column of spreadsheets, handles
+      one-item-per-line text, skips blank lines and headers
+    - "Import List" button added below the add-item bar
+    - Modal dialog for import with file upload + paste tabs
+
+  v1.0.0 - Initial release
+    - Shopping list with add, delete, and check-off functionality
+    - Three Pflugerville H-E-B store selector (Pflugerville Pkwy,
+      FM 685, Wells Branch)
+    - "H-E-B ↗" button per item to search heb.com for that product
+    - "Search all ↗" button to open heb.com searches for all
+      unchecked items at once
+    - Checked items separated into a "Checked off" section with
+      strikethrough styling
+    - List and selected store persisted in localStorage so they
+      survive page refreshes
+    - Mobile-first design: sticky header, swipe-friendly store
+      chips, tap targets sized for touch
+    - PWA meta tags for "Add to Home Screen" on iOS and Android
+    - H-E-B brand colors (red #cc0000, dark red #a00000)
+
+  FUNCTIONALITY OVERVIEW
+  ----------------------
+  Store Picker:
+    - Horizontal scrollable chips showing store name and address
+    - Selected store highlighted in red; selection saved to
+      localStorage (key: heb_store_v1)
+    - Store must be selected to enable H-E-B search buttons
+
+  Shopping List:
+    - Items stored in localStorage (key: heb_list_v1)
+    - Default sample items load on first visit
+    - Add item via text input + "Add" button or Enter key
+    - Check off items by tapping the circle; checked items move
+      to the bottom "Checked off" section
+    - Delete individual items with the × button
+    - Item count displayed; updates to "All done!" when all checked
+
+  Search Integration:
+    - Each unchecked item has an "H-E-B ↗" button that opens
+      https://www.heb.com/search/?q={item name} in a new tab
+    - "Search all ↗" opens a new tab for every unchecked item
+
+  Files:
+    - index.html  (this file) — entire app, no external dependencies
+
+=============================================================
+-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -286,6 +347,144 @@
   .checked-divider-text { font-size: 11px; color: var(--muted); white-space: nowrap; }
 
   .item-card.done { opacity: 0.6; }
+
+  /* IMPORT BUTTON */
+  .import-bar {
+    padding: 0 16px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .import-btn {
+    width: 100%;
+    background: transparent;
+    color: var(--red);
+    border: 1.5px solid var(--red);
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 14px;
+    font-family: var(--font);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .import-btn:active { background: var(--red-light); }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    padding: 20px 20px 40px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+  .modal-handle {
+    width: 36px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 16px;
+  }
+  .modal-title {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+  /* TABS */
+  .tab-bar {
+    display: flex;
+    gap: 0;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 9px;
+    font-size: 13px;
+    font-family: var(--font);
+    font-weight: 600;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn.active {
+    background: var(--red);
+    color: white;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* FILE DROP ZONE */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 28px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s;
+    margin-bottom: 12px;
+  }
+  .drop-zone.dragover { border-color: var(--red); background: var(--red-light); }
+  .drop-zone-icon { font-size: 32px; margin-bottom: 8px; }
+  .drop-zone-text { font-size: 14px; color: var(--muted); }
+  .drop-zone-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  #file-input { display: none; }
+  .file-chosen {
+    font-size: 13px;
+    color: var(--green);
+    font-weight: 600;
+    margin-bottom: 10px;
+    min-height: 18px;
+  }
+
+  /* PASTE AREA */
+  .paste-area {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 14px;
+    font-family: var(--font);
+    resize: vertical;
+    min-height: 120px;
+    outline: none;
+    transition: border-color 0.15s;
+    margin-bottom: 12px;
+  }
+  .paste-area:focus { border-color: var(--red); }
+
+  /* IMPORT ACTION BUTTONS */
+  .import-actions { display: flex; gap: 10px; margin-top: 4px; }
+  .import-action-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    font-size: 14px;
+    font-family: var(--font);
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .import-action-btn:active { opacity: 0.75; }
+  .btn-add { background: var(--green); color: white; }
+  .btn-replace { background: var(--red); color: white; }
+  .btn-cancel { background: #f0f0f0; color: var(--text); flex: 0 0 auto; padding: 12px 18px; }
 </style>
 </head>
 <body>
@@ -308,6 +507,45 @@
 <div class="add-bar">
   <input class="add-input" id="new-item" type="text" placeholder="Add item to list..." autocomplete="off" />
   <button class="add-btn" onclick="addItem()">Add</button>
+</div>
+
+<div class="import-bar">
+  <button class="import-btn" onclick="openImport()">⬆ Import List</button>
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal-overlay" id="import-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Import Shopping List</div>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('file')">📁 File Upload</button>
+      <button class="tab-btn" onclick="switchTab('paste')">📋 Paste Text</button>
+    </div>
+
+    <!-- FILE TAB -->
+    <div class="tab-panel active" id="tab-file">
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <div class="drop-zone-icon">📂</div>
+        <div class="drop-zone-text">Tap to choose a file</div>
+        <div class="drop-zone-sub">Supports .xlsx, .csv, or .txt</div>
+      </div>
+      <input type="file" id="file-input" accept=".xlsx,.csv,.txt,.text" />
+      <div class="file-chosen" id="file-chosen"></div>
+    </div>
+
+    <!-- PASTE TAB -->
+    <div class="tab-panel" id="tab-paste">
+      <textarea class="paste-area" id="paste-area" placeholder="Paste your list here — one item per line&#10;&#10;Example:&#10;Milk&#10;Eggs&#10;Bread&#10;Butter"></textarea>
+    </div>
+
+    <div class="import-actions">
+      <button class="import-action-btn btn-cancel" onclick="closeImport()">Cancel</button>
+      <button class="import-action-btn btn-add" onclick="doImport('add')">+ Add to List</button>
+      <button class="import-action-btn btn-replace" onclick="doImport('replace')">Replace List</button>
+    </div>
+  </div>
 </div>
 
 <div class="list-container">
@@ -493,6 +731,134 @@ function openAll() {
 
 document.getElementById('new-item').addEventListener('keydown', e => {
   if (e.key === 'Enter') addItem();
+});
+
+// ── IMPORT ────────────────────────────────────────────────
+let parsedImportItems = [];
+let activeTab = 'file';
+
+function openImport() {
+  document.getElementById('import-modal').classList.add('open');
+  document.getElementById('file-chosen').textContent = '';
+  document.getElementById('paste-area').value = '';
+  parsedImportItems = [];
+  switchTab('file');
+}
+
+function closeImport() {
+  document.getElementById('import-modal').classList.remove('open');
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && tab === 'file') || (i === 1 && tab === 'paste'));
+  });
+  document.getElementById('tab-file').classList.toggle('active', tab === 'file');
+  document.getElementById('tab-paste').classList.toggle('active', tab === 'paste');
+}
+
+// Drag and drop support
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+
+document.getElementById('file-input').addEventListener('change', e => {
+  if (e.target.files[0]) handleFile(e.target.files[0]);
+});
+
+function handleFile(file) {
+  document.getElementById('file-chosen').textContent = '📄 ' + file.name;
+  const ext = file.name.split('.').pop().toLowerCase();
+  const reader = new FileReader();
+
+  if (ext === 'xlsx') {
+    // Load SheetJS from CDN to parse Excel files
+    if (!window.XLSX) {
+      const script = document.createElement('script');
+      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+      script.onload = () => { reader.readAsArrayBuffer(file); };
+      document.head.appendChild(script);
+    } else {
+      reader.readAsArrayBuffer(file);
+    }
+    reader.onload = e => {
+      const wb = window.XLSX.read(e.target.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = window.XLSX.utils.sheet_to_json(ws, { header: 1 });
+      parsedImportItems = parseRows(rows);
+      document.getElementById('file-chosen').textContent = '✅ ' + file.name + ' — ' + parsedImportItems.length + ' items found';
+    };
+  } else {
+    // CSV or TXT — read as plain text
+    reader.readAsText(file);
+    reader.onload = e => {
+      const lines = e.target.result.split(/\r?\n/);
+      parsedImportItems = parseLines(lines);
+      document.getElementById('file-chosen').textContent = '✅ ' + file.name + ' — ' + parsedImportItems.length + ' items found';
+    };
+  }
+}
+
+// Parse rows from spreadsheet — use first non-empty cell of each row
+function parseRows(rows) {
+  return rows
+    .map(row => (row[0] || '').toString().trim())
+    .filter(v => v.length > 0 && !looksLikeHeader(v));
+}
+
+// Parse plain text lines
+function parseLines(lines) {
+  return lines
+    .map(l => l.split(/[\t,]/)[0].trim()) // take first column if CSV/TSV
+    .filter(v => v.length > 0 && !looksLikeHeader(v));
+}
+
+// Skip obvious header rows like "Item", "Product", "Grocery List", etc.
+function looksLikeHeader(val) {
+  return /^(item|product|name|description|grocery|shopping|list)s?$/i.test(val);
+}
+
+function doImport(mode) {
+  let newItems = [];
+
+  if (activeTab === 'paste') {
+    const text = document.getElementById('paste-area').value;
+    newItems = parseLines(text.split(/\r?\n/));
+  } else {
+    newItems = parsedImportItems;
+  }
+
+  if (newItems.length === 0) {
+    alert('No items found to import. Please check your file or pasted text.');
+    return;
+  }
+
+  const importedItems = newItems.map(name => ({ id: Date.now() + Math.random(), name, checked: false }));
+
+  if (mode === 'replace') {
+    items = importedItems;
+  } else {
+    // Add only items not already in the list (case-insensitive)
+    const existing = new Set(items.map(i => i.name.toLowerCase()));
+    const toAdd = importedItems.filter(i => !existing.has(i.name.toLowerCase()));
+    items = [...toAdd, ...items];
+  }
+
+  save();
+  renderList();
+  closeImport();
+}
+
+// Close modal when tapping overlay background
+document.getElementById('import-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('import-modal')) closeImport();
 });
 
 renderStores();
